@@ -40,8 +40,11 @@ html:not(.has-scroll) #scene { display: none; }
 .cta:hover { background: #ffc91a; transform: translateY(-1px); }
 .cta:focus-visible, .brand:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .cta--small { margin-left: auto; font-size: 0.85rem; padding: 0.75em 1em; }
-.bar .brand, .bar .chip { transition: color 0.2s ease; }
+.bar, .bar .brand, .bar .chip { transition: color 0.2s ease, background-color 0.2s ease; }
 .bar.on-dark .brand, .bar.on-dark .chip { color: var(--page); }
+/* The bar is clear over the 3D. Over the dark section it takes that section's ground: text
+   scrolls under it there, and Safari backs its status strip in the same ink. */
+.bar.on-dark { background-color: var(--ink); }
 
 main { position: relative; z-index: 1; }
 .stage { position: relative; min-height: 100svh; }
@@ -99,6 +102,25 @@ main { position: relative; z-index: 1; }
 .foot { position: relative; z-index: 1; background: var(--ink); color: var(--page); padding: 1.5rem var(--pad) max(2rem, env(safe-area-inset-bottom)); border-top: 1px solid rgb(242 239 232 / 0.18); display: grid; gap: 0.4rem; font-size: 0.82rem; }
 .honest { font-weight: 600; }
 .numbers { opacity: 0.6; font-variant-numeric: tabular-nums; }
+
+/* Safari 26 and later on an iPhone paints the band under its toolbar, past the page's end, in
+   the page's colour: cream under this footer. It takes ink only from a real fixed element of
+   24px (recorded on an iPhone 12 Pro Max, iOS 27.2). The footer's own view timeline shows it
+   from the moment the footer covers that height, so it only ever lies on the footer's bottom
+   padding, ink on ink. No script. */
+.foot-band { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  @supports (animation-timeline: view()) and (timeline-scope: --foot-band) {
+    html { timeline-scope: --foot-band; }
+    .foot { view-timeline: --foot-band block; }
+    .foot-band {
+      position: fixed; inset: auto 0 0; z-index: 2; display: block; height: 24px; visibility: hidden;
+      background: var(--ink); pointer-events: none;
+      animation: foot-band-on linear; animation-timeline: --foot-band; animation-range: entry 24px exit 100%;
+    }
+  }
+}
+@keyframes foot-band-on { from, to { visibility: visible; } }
 
 /* No 3D (reduced motion, no WebGL, or the models failed to load): a still of the finished hero.
    The still carries the wordmark, so the text one stays for screen readers only. */
