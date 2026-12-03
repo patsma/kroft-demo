@@ -33,19 +33,21 @@ export function createStage(assets) {
   const mixer = new AnimationMixer(assets.crane);
   const action = mixer.clipAction(assets.clip);
   action.setLoop(LoopOnce);
-  action.clampWhenFinished = true;
   action.play();
   const ring = assets.crane.getObjectByName("Ring");
   const lookAt = new Vector3();
   let heroCam = { x: 0, y: 0, z: 20 };
 
-  function toScreen(point, viewport) {
+  // `box` is the canvas as it is laid out on the page, so the answer is where the point really shows.
+  function toScreen(point, box) {
     camera.updateMatrixWorld();
     const v = point.project(camera);
-    return { x: (v.x + 1) * 0.5 * viewport.w, y: (1 - v.y) * 0.5 * viewport.h };
+    return { x: box.left + (v.x + 1) * 0.5 * box.width, y: box.top + (1 - v.y) * 0.5 * box.height };
   }
 
   function update(p) {
+    // Stop a hair short of the end: a LoopOnce clip that reaches its end is paused by three.js,
+    // and scrubbing back would then show its first frame.
     mixer.setTime(easeInOut(seg(p, LIFT)) * (assets.clip.duration - 1e-3));
 
     const t = seg(p, SEGMENTS.fly);
@@ -70,6 +72,12 @@ export function createStage(assets) {
     scene,
     camera,
     update,
+    /** Compile the shaders of both halves up front, so the swap inside the container costs nothing. */
+    async prewarm(renderer) {
+      hero.visible = yard.visible = true;
+      await renderer.compileAsync(scene, camera);
+      update(0);
+    },
     /** Re-aim the hero camera at the wordmark's gap. CSS pixels. */
     fit(gap, viewport) {
       camera.aspect = viewport.w / viewport.h;
@@ -77,15 +85,15 @@ export function createStage(assets) {
       heroCam = fitCameraToGap({ gap, viewport, fovDeg: FOV, ringDiameter: RING_DIAMETER });
     },
     /** Where the ring's centre is on screen, in CSS pixels. */
-    ringScreen(viewport) {
+    ringScreen(box) {
       scene.updateMatrixWorld();
-      return toScreen(ring.getWorldPosition(new Vector3()), viewport);
+      return toScreen(ring.getWorldPosition(new Vector3()), box);
     },
     /** Where the mast's outer edge and the top of the jib are on screen: what a small screen can crop. */
-    landmarks(viewport) {
+    landmarks(box) {
       return {
-        mast: toScreen(new Vector3(MAST_X - 0.6, 0, 0), viewport),
-        jib: toScreen(new Vector3(0, JIB_TOP_Y, 0), viewport),
+        mast: toScreen(new Vector3(MAST_X - 0.6, 0, 0), box),
+        jib: toScreen(new Vector3(0, JIB_TOP_Y, 0), box),
       };
     },
   };

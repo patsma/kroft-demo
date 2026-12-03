@@ -5,3 +5,4 @@ test-results
 playwright-report
 .DS_Store
 assets-src/out
+__pycache__

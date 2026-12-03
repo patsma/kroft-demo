@@ -1,6 +1,8 @@
+import { watchDarkSections } from "./ui/bar.js";
 import { initForm } from "./ui/form.js";
 
 initForm(document.querySelector(".lead"));
+watchDarkSections(document.querySelector(".bar"));
 
 const root = document.documentElement;
 // Two frames in, the first paint is on screen: the 3D download never competes with it.
@@ -59,7 +61,8 @@ async function start3D() {
   await document.fonts.ready;
 
   function fit() {
-    viewport = { w: window.innerWidth, h: probe.offsetHeight };
+    // clientWidth, not innerWidth: a classic scrollbar takes room and the canvas is the page's width.
+    viewport = { w: root.clientWidth, h: probe.offsetHeight };
     view.resize(viewport.w, viewport.h);
     // Measured against the sticky stage, so the answer is the same at any scroll position.
     const gap = gapEl.getBoundingClientRect();
@@ -68,16 +71,18 @@ async function start3D() {
     view.requestDraw();
   }
 
-  let lastWidth = window.innerWidth;
+  let lastWidth = root.clientWidth;
   window.addEventListener("resize", () => {
     // On a phone the address bar hiding fires a height-only resize. The canvas is sized in lvh, so skip it.
     const touch = window.matchMedia("(pointer: coarse)").matches;
-    if (touch && window.innerWidth === lastWidth) return;
-    lastWidth = window.innerWidth;
+    if (touch && root.clientWidth === lastWidth) return;
+    lastWidth = root.clientWidth;
     fit();
   });
 
   fit();
+  // Compile every shader before the first frame, off the main thread where the browser can.
+  await stage.prewarm(view.renderer);
   root.classList.add("is-3d");
   const scroll = initScroll({
     onProgress(p) {
@@ -87,8 +92,8 @@ async function start3D() {
   });
   window.__kroft = {
     progress: () => scroll.progress(),
-    ringScreen: () => stage.ringScreen(viewport),
-    landmarks: () => stage.landmarks(viewport),
+    ringScreen: () => stage.ringScreen(canvas.getBoundingClientRect()),
+    landmarks: () => stage.landmarks(canvas.getBoundingClientRect()),
     info: () => ({ ...view.renderer.info.render }),
   };
 }

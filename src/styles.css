@@ -40,6 +40,8 @@ html:not(.has-scroll) #scene { display: none; }
 .cta:hover { background: #ffc91a; transform: translateY(-1px); }
 .cta:focus-visible, .brand:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .cta--small { margin-left: auto; font-size: 0.85rem; padding: 0.75em 1em; }
+.bar .brand, .bar .chip { transition: color 0.2s ease; }
+.bar.on-dark .brand, .bar.on-dark .chip { color: var(--page); }
 
 main { position: relative; z-index: 1; }
 .stage { position: relative; min-height: 100svh; }
@@ -54,7 +56,8 @@ main { position: relative; z-index: 1; }
 .o { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1em; line-height: 0; }
 .has-scroll .o { visibility: hidden; }
 .tagline { font: 500 clamp(1rem, 2.4vw, 1.5rem)/1.2 var(--display); margin-top: 1.4em; max-width: 22ch; }
-.hint { position: absolute; right: var(--pad); bottom: max(1.5rem, env(safe-area-inset-bottom)); font-size: 0.72rem; letter-spacing: 0.3em; text-transform: uppercase; opacity: 0.55; }
+/* The stage is as tall as the screen with Safari's bars hidden, so lift the hint clear of them. */
+.hint { position: absolute; right: var(--pad); bottom: calc(100lvh - 100svh + max(1.5rem, env(safe-area-inset-bottom))); font-size: 0.72rem; letter-spacing: 0.3em; text-transform: uppercase; opacity: 0.55; }
 .hint::after { content: ""; display: block; width: 1px; height: 2.2rem; margin: 0.6rem 0 0 auto; background: currentColor; }
 
 .eyebrow { font: 700 0.78rem/1 var(--display); letter-spacing: 0.22em; text-transform: uppercase; color: var(--oxide); margin-bottom: 1rem; }
@@ -89,7 +92,7 @@ main { position: relative; z-index: 1; }
 }
 .lead textarea { resize: vertical; }
 .lead .cta { justify-self: start; }
-.lead input:focus-visible, .lead textarea:focus-visible { outline-color: var(--yellow); }
+.lead input:focus-visible, .lead textarea:focus-visible, .pitch .cta:focus-visible { outline-color: var(--page); }
 .note { font-size: 0.8rem; opacity: 0.65; }
 .note.is-sent { opacity: 1; color: var(--yellow); }
 

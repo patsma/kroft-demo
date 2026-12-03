@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { chromium, expect, test } from "@playwright/test";
 import { gapCentre, open3D, scrollToProgress } from "./helpers.js";
 
 const PLACED = 0.4; // the lift is over, the camera has not left yet
@@ -39,6 +39,7 @@ test("both moves play to the end without an error", async ({ page }) => {
 
 test("a lost WebGL context comes back and draws again", async ({ page }) => {
   const errors = await open3D(page);
+  await scrollToProgress(page, 0.3);
   await page.evaluate(async () => {
     const gl = document.getElementById("scene").getContext("webgl2");
     const lose = gl.getExtension("WEBGL_lose_context");
@@ -47,7 +48,7 @@ test("a lost WebGL context comes back and draws again", async ({ page }) => {
     lose.restoreContext();
     await new Promise((done) => setTimeout(done, 300));
   });
-  await scrollToProgress(page, 0.3);
+  // No scrolling here: the restore itself has to ask for the frame.
   const info = await page.evaluate(() => window.__kroft.info());
   expect(info.triangles).toBeGreaterThan(1000);
   expect(errors.filter((text) => !/context lost|CONTEXT_LOST/i.test(text))).toEqual([]);
@@ -99,4 +100,37 @@ test("if the models cannot load, the page falls back to the still", async ({ pag
   await expect(page.locator("html")).not.toHaveClass(/has-scroll|is-3d/);
   await expect(page.locator("#scene")).toBeHidden();
   await expect(page.locator("#contact")).toBeVisible();
+});
+
+test("the ring still lands in the gap when the window has a classic scrollbar", async ({}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "desktop only");
+  // Playwright hides scrollbars by default. Bring them back: as on Windows, the page is then
+  // narrower than the window.
+  const browser = await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"], args: testInfo.project.use.launchOptions.args });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, baseURL: testInfo.project.use.baseURL });
+  await open3D(page);
+  expect(await page.evaluate(() => window.innerWidth - document.documentElement.clientWidth)).toBeGreaterThan(10);
+  await scrollToProgress(page, PLACED);
+  const [ring, gap] = [await page.evaluate(() => window.__kroft.ringScreen()), await gapCentre(page)];
+  expect(Math.abs(ring.x - gap.x)).toBeLessThan(3);
+  await browser.close();
+});
+
+test("the header brand is light exactly when a dark section is behind it", async ({ page }, testInfo) => {
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  const expectBar = async (dark) => {
+    await expect(page.locator(".bar")).toHaveClass(dark ? /on-dark/ : /^bar$/);
+    await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector(".brand")).color)).toBe(dark ? "rgb(242, 239, 232)" : "rgb(22, 24, 29)");
+  };
+  await expectBar(false);
+  await page.evaluate(() => document.getElementById("contact").scrollIntoView());
+  // What is behind the middle of the bar now? On a tall desktop window the page ends before the
+  // dark section gets that high; on a phone it does.
+  const behind = await page.evaluate(() => {
+    const line = document.querySelector(".bar").getBoundingClientRect().height / 2;
+    return [...document.querySelectorAll(".pitch, .foot")].some((el) => el.getBoundingClientRect().top <= line && el.getBoundingClientRect().bottom >= line);
+  });
+  if (testInfo.project.name === "phone") expect(behind).toBe(true);
+  await expectBar(behind);
 });
