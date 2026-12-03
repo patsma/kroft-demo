@@ -24,6 +24,7 @@ test("the address bar hiding does not resize the canvas", async ({ page }, testI
 });
 
 const INK = "rgb(22, 24, 29)";
+const PAGE = "rgb(242, 239, 232)";
 const toEnd = (page) => page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 
 // Found on an iPhone 12 Pro Max: at the page's end the brand sat on top of the "48 h" line.
@@ -55,16 +56,37 @@ test("at the page's end a fixed ink band lies on the footer, and nowhere else", 
   expect(lastLine.y + lastLine.height).toBeLessThanOrEqual(box.y);
 });
 
+// A finger again: with the body ink the pull was still cream. What the pull uncovers is the
+// fixed canvas, which paints the page colour. An ink sheet lies over it while the footer shows.
+test("an ink sheet covers the canvas while the footer is on screen, and only then", async ({ page }) => {
+  await open3D(page);
+  const sheet = () => page.evaluate(() => {
+    const s = getComputedStyle(document.body, "::after");
+    return { visibility: s.visibility, position: s.position, color: s.backgroundColor, height: parseFloat(s.height) };
+  });
+  expect((await sheet()).visibility).toBe("hidden");
+  await toEnd(page);
+  await expect.poll(async () => (await sheet()).visibility).toBe("visible");
+  const shown = await sheet();
+  expect(shown).toMatchObject({ position: "fixed", color: INK });
+  expect(shown.height).toBeGreaterThanOrEqual(page.viewportSize().height);
+  // Under the page, over the canvas: the footer is still what a tap at the foot hits.
+  const top = await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight - 40)?.closest(".foot, .foot-band") !== null);
+  expect(top).toBe(true);
+});
+
 // Found by a finger on an iPhone 12 Pro Max: a pull past the page's end showed cream under the
 // dark footer. That surface is the body's colour, and the fixed band does not reach it.
 test("the body is ink while the footer is on screen, and clear everywhere else", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "phone", "phone only");
   await open3D(page);
   const body = page.locator("body");
-  await expect(body).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  // The ground is the body's and html has none, or the body's colour never reaches the pull.
+  await expect(page.locator("html")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(body).toHaveCSS("background-color", PAGE);
   await toEnd(page);
   await expect(body).toHaveCSS("background-color", INK);
   // One screen above the footer the page has its own ground again.
   await page.evaluate(() => window.scrollBy(0, -(document.querySelector(".foot").offsetHeight + window.innerHeight)));
-  await expect(body).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(body).toHaveCSS("background-color", PAGE);
 });

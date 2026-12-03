@@ -14,8 +14,10 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { background: var(--page); color: var(--ink); font-family: var(--body); line-height: 1.45; -webkit-text-size-adjust: 100%; }
-body { margin: 0; }
+html { color: var(--ink); font-family: var(--body); line-height: 1.45; -webkit-text-size-adjust: 100%; }
+/* The page's ground is on the body, and html has none: only then does the body's colour reach
+   the surface a pull past the page's end shows on an iPhone (see .foot-band below). */
+body { margin: 0; background: var(--page); }
 h1, h2, p, ul { margin: 0; }
 a { color: inherit; }
 
@@ -124,8 +126,23 @@ main { position: relative; z-index: 1; }
     }
     /* A pull past the page's end shows a second surface the band does not reach: the body's
        colour (found by a finger). So the body is ink while the footer is on screen. The dark
-       section above the footer is a screen tall, so nothing else can show that colour. */
+       section above the footer is a screen tall, so nothing else can show that colour. It
+       works only because html has no background of its own: with cream on html the pull
+       stayed cream (a finger again). */
     .has-scroll body { animation: page-end-ink linear; animation-timeline: --foot-band; }
+  }
+}
+/* What a pull past the page's end really uncovers here is the fixed 3D canvas, which paints
+   the cream page colour behind everything (read on the phone: the body was ink and the pull
+   still cream). So while the footer is on screen an ink sheet lies over the canvas, under the
+   page. The dark section is a screen tall, so the sheet is only ever seen in the pull. */
+@supports (animation-timeline: view()) and (timeline-scope: --foot-band) {
+  html { timeline-scope: --foot-band; }
+  .foot { view-timeline: --foot-band block; }
+  .has-scroll body::after {
+    content: ""; position: fixed; inset: 0 auto auto 0; z-index: 0; width: 100%; height: 100lvh;
+    background: var(--ink); visibility: hidden; pointer-events: none;
+    animation: foot-band-on linear; animation-timeline: --foot-band;
   }
 }
 @keyframes foot-band-on { from, to { visibility: visible; } }
