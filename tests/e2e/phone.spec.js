@@ -54,3 +54,17 @@ test("at the page's end a fixed ink band lies on the footer, and nowhere else", 
   const lastLine = await page.locator(".foot .numbers").boundingBox();
   expect(lastLine.y + lastLine.height).toBeLessThanOrEqual(box.y);
 });
+
+// Found by a finger on an iPhone 12 Pro Max: a pull past the page's end showed cream under the
+// dark footer. That surface is the body's colour, and the fixed band does not reach it.
+test("the body is ink while the footer is on screen, and clear everywhere else", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "phone", "phone only");
+  await open3D(page);
+  const body = page.locator("body");
+  await expect(body).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await toEnd(page);
+  await expect(body).toHaveCSS("background-color", INK);
+  // One screen above the footer the page has its own ground again.
+  await page.evaluate(() => window.scrollBy(0, -(document.querySelector(".foot").offsetHeight + window.innerHeight)));
+  await expect(body).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+});

@@ -122,9 +122,14 @@ main { position: relative; z-index: 1; }
       background: var(--ink); pointer-events: none;
       animation: foot-band-on linear; animation-timeline: --foot-band; animation-range: entry 24px exit 100%;
     }
+    /* A pull past the page's end shows a second surface the band does not reach: the body's
+       colour (found by a finger). So the body is ink while the footer is on screen. The dark
+       section above the footer is a screen tall, so nothing else can show that colour. */
+    .has-scroll body { animation: page-end-ink linear; animation-timeline: --foot-band; }
   }
 }
 @keyframes foot-band-on { from, to { visibility: visible; } }
+@keyframes page-end-ink { from, to { background-color: var(--ink); } }
 
 /* No 3D (reduced motion, no WebGL, or the models failed to load): a still of the finished hero.
    The still carries the wordmark, so the text one stays for screen readers only. */
