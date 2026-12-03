@@ -1,0 +1,110 @@
+@import "@fontsource-variable/outfit/wght.css";
+
+:root {
+  --page: #f2efe8;
+  --ink: #16181d;
+  --yellow: #f2b705;
+  --oxide: #8c3b2a;
+  --concrete: #b9b4aa;
+  --display: "Outfit Variable", "Avenir Next", "Segoe UI", sans-serif;
+  --body: system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* The wordmark's size drives the 3D too: the ring is fitted to the gap in it. */
+  --mark: clamp(3.8rem, 18vw, 13rem);
+  --pad: clamp(1.1rem, 4vw, 3rem);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--page); color: var(--ink); font-family: var(--body); line-height: 1.45; -webkit-text-size-adjust: 100%; }
+body { margin: 0; }
+h1, h2, p, ul { margin: 0; }
+a { color: inherit; }
+
+/* One canvas behind everything. lvh, so it does not resize when the iOS address bar hides. */
+#scene { position: fixed; inset: 0 auto auto 0; width: 100%; height: 100lvh; display: block; z-index: 0; }
+.lvh-probe { position: fixed; top: 0; left: 0; width: 0; height: 100lvh; visibility: hidden; pointer-events: none; }
+html:not(.is-3d) #scene { display: none; }
+
+.bar {
+  position: fixed; z-index: 3; top: 0; left: 0; right: 0;
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: max(0.9rem, env(safe-area-inset-top)) var(--pad) 0.9rem;
+}
+.brand { font: 800 1.05rem/1 var(--display); letter-spacing: 0.14em; text-decoration: none; }
+.chip { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.3em 0.7em; border: 1px solid currentColor; border-radius: 99px; opacity: 0.7; }
+.cta {
+  display: inline-block; font: 700 1rem/1 var(--display); letter-spacing: 0.02em; text-decoration: none;
+  color: var(--ink); background: var(--yellow); border: 0; border-radius: 0.3rem; padding: 1em 1.4em; cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+.cta:hover { background: #ffc91a; transform: translateY(-1px); }
+.cta:focus-visible, .brand:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.cta--small { margin-left: auto; font-size: 0.85rem; padding: 0.75em 1em; }
+
+main { position: relative; z-index: 1; }
+.stage { position: relative; min-height: 100svh; }
+.hero, .arrival { display: grid; align-content: center; justify-items: center; text-align: center; padding: 5rem var(--pad) 3rem; min-height: 100svh; }
+.wordmark {
+  font: 900 var(--mark)/0.8 var(--display); letter-spacing: -0.015em; white-space: nowrap;
+  /* Sits a little above the middle, so the crane has room above and the tagline below. */
+  margin-top: -4vh;
+}
+/* The O's seat. Outfit's capitals are 0.7em tall, so a 0.7em square on the baseline is the O. */
+.gap { display: inline-block; width: 0.7em; height: 0.7em; margin: 0 0.045em; position: relative; }
+.o { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1em; line-height: 0; }
+.is-3d .o { visibility: hidden; }
+.tagline { font: 500 clamp(1rem, 2.4vw, 1.5rem)/1.2 var(--display); margin-top: 1.4em; max-width: 22ch; }
+.hint { position: absolute; right: var(--pad); bottom: max(1.5rem, env(safe-area-inset-bottom)); font-size: 0.72rem; letter-spacing: 0.3em; text-transform: uppercase; opacity: 0.55; }
+.hint::after { content: ""; display: block; width: 1px; height: 2.2rem; margin: 0.6rem 0 0 auto; background: currentColor; }
+
+.eyebrow { font: 700 0.78rem/1 var(--display); letter-spacing: 0.22em; text-transform: uppercase; color: var(--oxide); margin-bottom: 1rem; }
+.arrival h2, .pitch h2 { font: 800 clamp(2.4rem, 8vw, 5.5rem)/0.95 var(--display); letter-spacing: -0.02em; }
+.arrival .cta { margin-top: 2rem; justify-self: center; }
+
+/* With the 3D on, the track is tall and the stage sticks; the two sections share one screen. */
+.is-3d .track { height: 520lvh; }
+.is-3d .stage { position: sticky; top: 0; height: 100lvh; min-height: 0; overflow: hidden; }
+.is-3d .hero, .is-3d .arrival { position: absolute; inset: 0; min-height: 0; }
+/* The headline sits in the sky above the stacks, the button on the ground below them. */
+.is-3d .arrival { opacity: 0; visibility: hidden; align-content: space-between; padding: 15vh var(--pad) 13vh; }
+
+.pitch {
+  position: relative; background: var(--ink); color: var(--page);
+  display: grid; gap: clamp(2rem, 6vw, 5rem); grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  padding: clamp(4rem, 10vw, 8rem) var(--pad);
+}
+.pitch .eyebrow { color: var(--yellow); }
+.pitch h2 { font-size: clamp(2.2rem, 6vw, 4.2rem); margin-bottom: 1.2rem; }
+.pitch-copy > p:not(.eyebrow) { max-width: 34ch; opacity: 0.8; }
+.facts { list-style: none; padding: 0; margin-top: 2.5rem; display: grid; gap: 0.9rem; }
+.facts li { display: flex; align-items: baseline; gap: 0.9rem; border-top: 1px solid rgb(242 239 232 / 0.18); padding-top: 0.9rem; }
+.facts strong { font: 800 1.9rem/1 var(--display); color: var(--yellow); min-width: 3.2ch; }
+
+.lead { display: grid; gap: 1rem; align-content: start; }
+.lead label { display: grid; gap: 0.4rem; font-size: 0.85rem; letter-spacing: 0.04em; }
+.lead input, .lead textarea {
+  font: inherit; font-size: 1rem; color: var(--page); background: rgb(242 239 232 / 0.07);
+  border: 1px solid rgb(242 239 232 / 0.25); border-radius: 0.3rem; padding: 0.85em 0.9em; width: 100%;
+}
+.lead textarea { resize: vertical; }
+.lead .cta { justify-self: start; }
+.lead input:focus-visible, .lead textarea:focus-visible { outline-color: var(--yellow); }
+.note { font-size: 0.8rem; opacity: 0.65; }
+.note.is-sent { opacity: 1; color: var(--yellow); }
+
+.foot { position: relative; z-index: 1; background: var(--ink); color: var(--page); padding: 1.5rem var(--pad) max(2rem, env(safe-area-inset-bottom)); border-top: 1px solid rgb(242 239 232 / 0.18); display: grid; gap: 0.4rem; font-size: 0.82rem; }
+.honest { font-weight: 600; }
+.numbers { opacity: 0.6; font-variant-numeric: tabular-nums; }
+
+/* No 3D (reduced motion, or no WebGL): a still of the finished hero. The still carries the
+   wordmark, so the text one stays for screen readers only. */
+html:not(.is-3d) .hero { background: url("/poster-wide.jpg") center / cover no-repeat; }
+@media (orientation: portrait) {
+  html:not(.is-3d) .hero { background-image: url("/poster-tall.jpg"); }
+}
+html:not(.is-3d) .hero > * { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html:not(.is-3d) .chip { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cta { transition: none; }
+  .cta:hover { transform: none; }
+}
