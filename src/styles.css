@@ -70,7 +70,9 @@ main { position: relative; z-index: 1; }
 /* The scroll-driven layout: the track is tall and the stage sticks; the two sections share one
    screen. It is in place from the first paint, before the 3D has loaded. */
 .has-scroll .track { height: 520lvh; }
-.has-scroll .stage { position: sticky; top: 0; height: 100lvh; min-height: 0; overflow: hidden; }
+/* The negative margin keeps the stage stuck one screen longer, to the track's very end: the dark
+   section rises over it, and no text travels up under the clear header (seen on an iPhone). */
+.has-scroll .stage { position: sticky; top: 0; height: 100lvh; min-height: 0; margin-bottom: -100lvh; overflow: hidden; }
 .has-scroll .hero, .has-scroll .arrival { position: absolute; inset: 0; min-height: 0; }
 /* The headline sits in the sky above the stacks, the button on the ground below them. */
 .has-scroll .arrival { opacity: 0; visibility: hidden; align-content: space-between; padding: 15vh var(--pad) 13vh; }
@@ -80,6 +82,8 @@ main { position: relative; z-index: 1; }
   display: grid; gap: clamp(2rem, 6vw, 5rem); grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   padding: clamp(4rem, 10vw, 8rem) var(--pad);
 }
+/* A full screen at least, so the stage it rises over is never left half covered at the page's end. */
+.has-scroll .pitch { min-height: 100lvh; align-content: center; }
 .pitch .eyebrow { color: var(--yellow); }
 .pitch h2 { font-size: clamp(2.2rem, 6vw, 4.2rem); margin-bottom: 1.2rem; }
 .pitch-copy > p:not(.eyebrow) { max-width: 34ch; opacity: 0.8; }
