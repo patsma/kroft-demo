@@ -2,8 +2,21 @@ import { initForm } from "./ui/form.js";
 
 initForm(document.querySelector(".lead"));
 
-const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-if (!reduced && hasWebGL()) start3D();
+const root = document.documentElement;
+// Two frames in, the first paint is on screen: the 3D download never competes with it.
+const afterFirstFrame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+if (root.classList.contains("has-scroll")) {
+  if (hasWebGL()) start3D().catch(fallBack);
+  else fallBack();
+}
+
+/** No 3D after all: drop the tall scroll track and show the still. */
+function fallBack(error) {
+  if (error) console.error(error);
+  root.classList.remove("has-scroll", "is-3d");
+  root.classList.add("is-still");
+}
 
 function hasWebGL() {
   try {
@@ -14,6 +27,7 @@ function hasWebGL() {
 }
 
 async function start3D() {
+  await afterFirstFrame();
   // The 3D code is its own chunk: a reduced-motion visitor never downloads it.
   const [{ createRenderer }, { loadAssets }, { createStage }, { initScroll }, { showNumbers }] = await Promise.all([
     import("./scene/renderer.js"),
@@ -40,15 +54,8 @@ async function start3D() {
     numbersTimer = setTimeout(() => showNumbers(numbers, view.renderer), 400);
   });
 
-  let assets;
-  try {
-    assets = await loadAssets();
-  } catch (error) {
-    console.error(error);
-    return; // The page stays in its static form.
-  }
+  const assets = await loadAssets();
   stage = createStage(assets);
-  document.documentElement.classList.add("is-3d");
   await document.fonts.ready;
 
   function fit() {
@@ -71,6 +78,7 @@ async function start3D() {
   });
 
   fit();
+  root.classList.add("is-3d");
   const scroll = initScroll({
     onProgress(p) {
       progress = p;

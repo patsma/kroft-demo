@@ -91,3 +91,12 @@ test("the honest footer line is on the page", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".honest")).toHaveText("Self-made demo by Patryk Smakosz. Not a real company.");
 });
+
+test("if the models cannot load, the page falls back to the still", async ({ page }) => {
+  await page.route("**/*.glb", (route) => route.abort());
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveClass(/is-still/);
+  await expect(page.locator("html")).not.toHaveClass(/has-scroll|is-3d/);
+  await expect(page.locator("#scene")).toBeHidden();
+  await expect(page.locator("#contact")).toBeVisible();
+});
